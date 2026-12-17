@@ -33,9 +33,9 @@ look, or make your own custom pets.
 
 ## Install (Windows)
 
-1. Download `Buffy-Setup-1.0.0.exe` from the
-   [Releases](https://github.com/GluPixel/Buffy/releases) page (or build it yourself, see
-   below).
+1. Get `Buffy-Setup-1.0.0.exe` from the
+   [Releases](https://github.com/GluPixel/Buffy/releases) page if a release is available,
+   or build it yourself with `npm run dist` (see [Run from source](#run-from-source)).
 2. Run the installer. Buffy starts and sits near the bottom-right corner of your screen.
 3. Right-click the pet for a quick message, double-click him to open FreeBuff, or use the
    tray icon.
