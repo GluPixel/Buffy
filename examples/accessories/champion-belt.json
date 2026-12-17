@@ -1,0 +1,7 @@
+{
+  "id": "champion-belt",
+  "name": "Champion belt",
+  "slot": "front",
+  "colors": { "belt": "#d4a017", "beltTrim": "#fff0b3", "beltStrap": "#5c3d1e" },
+  "svg": "<g><rect x=\"{{tx-tw*0.45}}\" y=\"{{torsoTop+th*0.78}}\" width=\"{{tw*0.9}}\" height=\"{{th*0.16}}\" rx=\"{{th*0.05}}\" fill=\"{{beltStrap}}\"/><rect x=\"{{tx-tw*0.17}}\" y=\"{{torsoTop+th*0.73}}\" width=\"{{tw*0.34}}\" height=\"{{th*0.26}}\" rx=\"{{th*0.06}}\" fill=\"{{belt}}\" stroke=\"{{beltTrim}}\" stroke-width=\"2\"/><circle cx=\"{{tx}}\" cy=\"{{torsoTop+th*0.86}}\" r=\"{{th*0.085}}\" fill=\"{{beltTrim}}\"/></g>"
+}

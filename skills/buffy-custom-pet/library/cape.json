@@ -1,0 +1,7 @@
+{
+  "id": "cape",
+  "name": "Cape",
+  "slot": "back",
+  "colors": { "cape": "#7a1f2b", "capeShade": "#52131c" },
+  "svg": "<g><path d=\"M{{tx-tw*0.42}},{{torsoTop+2}} C{{tx-tw*0.8}},{{torsoTop+th*0.5}} {{tx-tw*0.85}},{{torsoTop+th*1.15}} {{tx-tw*0.55}},{{torsoTop+th*1.42}} Q{{tx}},{{torsoTop+th*1.6}} {{tx+tw*0.55}},{{torsoTop+th*1.42}} C{{tx+tw*0.85}},{{torsoTop+th*1.15}} {{tx+tw*0.8}},{{torsoTop+th*0.5}} {{tx+tw*0.42}},{{torsoTop+2}} Z\" fill=\"{{cape}}\"/><path d=\"M{{tx-tw*0.3}},{{torsoTop+th*0.95}} Q{{tx}},{{torsoTop+th*1.18}} {{tx+tw*0.3}},{{torsoTop+th*0.95}}\" fill=\"none\" stroke=\"{{capeShade}}\" stroke-width=\"3\" stroke-linecap=\"round\"/></g>"
+}

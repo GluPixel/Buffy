@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.log
+
+# Local tool and editor files
+.freebuff/
+.cloud-attachments/
+.tmp-*/
+.preview-dir/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Packaged skill archive (the source is in skills/)
+skills.zip

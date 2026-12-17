@@ -1,0 +1,7 @@
+{
+  "id": "round-glasses",
+  "name": "Round glasses",
+  "slot": "head",
+  "colors": { "frame": "#2b2233" },
+  "svg": "<g fill=\"none\" stroke=\"{{frame}}\" stroke-width=\"2.6\"><circle cx=\"{{hx+faceDx-19.5}}\" cy=\"{{eyeY}}\" r=\"16\"/><circle cx=\"{{hx+faceDx+19.5}}\" cy=\"{{eyeY}}\" r=\"16\"/><path d=\"M{{hx+faceDx-3.5}},{{eyeY-2}} Q{{hx+faceDx}},{{eyeY-5}} {{hx+faceDx+3.5}},{{eyeY-2}}\"/><path d=\"M{{hx+faceDx-35.5}},{{eyeY-3}} L{{hx+faceDx-46}},{{eyeY-7}} M{{hx+faceDx+35.5}},{{eyeY-3}} L{{hx+faceDx+46}},{{eyeY-7}}\"/></g>"
+}

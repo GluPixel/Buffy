@@ -1,0 +1,10 @@
+{
+  "id": "gamer-hair",
+  "name": "Tousled hair",
+  "slot": "hat",
+  "colors": {
+    "hair": "#2b1f3f",
+    "hairHi": "#5a4685"
+  },
+  "svg": "<g><path d=\"M{{hx-48}},{{headTop+27}} C{{hx-52}},{{headTop+7}} {{hx-34}},{{headTop-5}} {{hx-2}},{{headTop-5}} C{{hx+32}},{{headTop-5}} {{hx+51}},{{headTop+7}} {{hx+48}},{{headTop+27}} C{{hx+43}},{{headTop+19}} {{hx+37}},{{headTop+18}} {{hx+31}},{{headTop+21}} C{{hx+26}},{{headTop+12}} {{hx+14}},{{headTop+12}} {{hx+5}},{{headTop+17}} C{{hx-2}},{{headTop+12}} {{hx-16}},{{headTop+12}} {{hx-22}},{{headTop+20}} C{{hx-30}},{{headTop+15}} {{hx-38}},{{headTop+18}} {{hx-48}},{{headTop+27}} Z\" fill=\"{{hair}}\"/><path d=\"M{{hx-31}},{{headTop+4}} Q{{hx-12}},{{headTop-2}} {{hx+8}},{{headTop-1}}\" fill=\"none\" stroke=\"{{hairHi}}\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.75\"/><path d=\"M{{hx+14}},{{headTop+1}} Q{{hx+27}},{{headTop+3}} {{hx+36}},{{headTop+9}}\" fill=\"none\" stroke=\"{{hairHi}}\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\"0.6\"/></g>"
+}

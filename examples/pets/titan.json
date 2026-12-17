@@ -1,0 +1,35 @@
+{
+  "id": "titan",
+  "name": "Titan",
+  "description": "A gold-medal gym champion wearing Old Buff's hat and Rocky's jacket.",
+  "base": "old-buff",
+  "palette": {
+    "body": "#d99a5b",
+    "shade": "#b87a3e",
+    "outfit": "#f0e4c8",
+    "gear": "#3b2a17",
+    "ink": "#2b2017",
+    "blush": "#d2604a"
+  },
+  "hide": ["hat", "blush"],
+  "accessories": [
+    "champion-belt",
+    {
+      "use": "old-buff-hat",
+      "colors": { "hat": "#9a7b45", "hatBand": "#5a4326" }
+    },
+    {
+      "use": "rocker-jacket",
+      "colors": { "jacket": "#3c2a1e", "jacketHi": "#6d5036", "shirt": "#fff3d6", "zip": "#e9be55" }
+    }
+  ],
+  "layers": [
+    {
+      "id": "gold-chain",
+      "name": "Gold chain",
+      "slot": "mid",
+      "states": ["idle", "greeting", "thinking", "working", "waiting", "needs-you", "question", "done", "celebrate", "poked"],
+      "svg": "<g><path d=\"M{{tx-tw*0.26}},{{torsoTop+2}} Q{{tx}},{{torsoTop+th*0.2}} {{tx+tw*0.26}},{{torsoTop+2}}\" fill=\"none\" stroke=\"#ffd66b\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"{{tx}}\" cy=\"{{torsoTop+th*0.13}}\" r=\"4.2\" fill=\"#ffe9a6\" stroke=\"#b8860b\" stroke-width=\"1.5\"/></g>"
+    }
+  ]
+}

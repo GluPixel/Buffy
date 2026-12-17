@@ -1,0 +1,16 @@
+{
+  "id": "arcade-hud",
+  "name": "Arcade HUD",
+  "slot": "worldFront",
+  "colors": {
+    "hudBg": "#13162b",
+    "hudPanel": "#232848",
+    "neon": "#5ff2cf",
+    "gold": "#ffd447",
+    "heart": "#ff6b86"
+  },
+  "states": [
+    "working"
+  ],
+  "svg": "<g><rect x=\"156\" y=\"35\" width=\"39\" height=\"40\" rx=\"7\" fill=\"#000000\" opacity=\"0.28\"/><rect x=\"154\" y=\"32\" width=\"39\" height=\"40\" rx=\"7\" fill=\"{{hudBg}}\" stroke=\"{{neon}}\" stroke-width=\"2\"/><text x=\"158\" y=\"42.5\" font-family=\"Arial, sans-serif\" font-size=\"7.2\" font-weight=\"700\" fill=\"{{neon}}\" letter-spacing=\"0.5\">P1</text><text x=\"189\" y=\"42.5\" text-anchor=\"end\" font-family=\"Arial, sans-serif\" font-size=\"6.4\" font-weight=\"700\" fill=\"{{gold}}\">LV 8</text><path d=\"M158,45.8 H189\" fill=\"none\" stroke=\"{{neon}}\" stroke-width=\"1.2\" opacity=\"0.45\" stroke-linecap=\"round\"/><g transform=\"translate(157.6 49.2) scale(1.25)\" fill=\"{{heart}}\"><rect x=\"1\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"4\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"0\" y=\"1\" width=\"7\" height=\"2\"/><rect x=\"1\" y=\"3\" width=\"5\" height=\"1\"/><rect x=\"2\" y=\"4\" width=\"3\" height=\"1\"/><rect x=\"3\" y=\"5\" width=\"1\" height=\"1\"/></g><g transform=\"translate(168.8 49.2) scale(1.25)\" fill=\"{{heart}}\"><rect x=\"1\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"4\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"0\" y=\"1\" width=\"7\" height=\"2\"/><rect x=\"1\" y=\"3\" width=\"5\" height=\"1\"/><rect x=\"2\" y=\"4\" width=\"3\" height=\"1\"/><rect x=\"3\" y=\"5\" width=\"1\" height=\"1\"/></g><g transform=\"translate(180 49.2) scale(1.25)\" fill=\"{{heart}}\" opacity=\"{{0.55+0.45*sin(t/200)}}\"><rect x=\"1\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"4\" y=\"0\" width=\"2\" height=\"1\"/><rect x=\"0\" y=\"1\" width=\"7\" height=\"2\"/><rect x=\"1\" y=\"3\" width=\"5\" height=\"1\"/><rect x=\"2\" y=\"4\" width=\"3\" height=\"1\"/><rect x=\"3\" y=\"5\" width=\"1\" height=\"1\"/></g><rect x=\"158\" y=\"61.5\" width=\"31\" height=\"4.6\" rx=\"2.3\" fill=\"{{hudPanel}}\"/><rect x=\"158\" y=\"61.5\" width=\"{{18+6*sin(t/300)}}\" height=\"4.6\" rx=\"2.3\" fill=\"{{neon}}\"/><rect x=\"148\" y=\"26\" width=\"3.2\" height=\"3.2\" fill=\"{{gold}}\" opacity=\"{{0.45+0.45*sin(t/220)}}\"/><circle cx=\"197\" cy=\"74\" r=\"1.6\" fill=\"{{neon}}\" opacity=\"{{0.5+0.4*cos(t/180)}}\"/></g>"
+}

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buffy</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="stage" class="stage">
+    <section id="bubble" class="bubble" data-hit aria-label="Buffy quick message" aria-hidden="true" tabindex="-1">
+      <div class="bubble-tail" aria-hidden="true"></div>
+      <div id="bubbleResize" class="bubble-resize" title="Drag to resize · Double-click to reset" aria-hidden="true"></div>
+
+      <div id="welcomeView" class="welcome-view" hidden>
+        <div class="welcome-head">
+          <span class="mini-badge"><span class="status-dot"></span>Hi, I'm Buffy!</span>
+          <button id="welcomeClose" class="icon-btn" type="button" aria-label="Close welcome" title="Close (Esc)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <p class="welcome-lead">Your little desktop buddy for <strong>FreeBuff</strong>.</p>
+        <ul class="tips">
+          <li>
+            <span class="tip-icon" aria-hidden="true">↗</span>
+            <span><b>Double-click me</b> to open FreeBuff.</span>
+          </li>
+          <li>
+            <span class="tip-icon" aria-hidden="true">✦</span>
+            <span><b>Right-click me</b> to send Buffy a quick message. Try “check my email” — even without opening the app.</span>
+          </li>
+          <li>
+            <span class="tip-icon" aria-hidden="true">↕</span>
+            <span><b>Scroll on me</b> to resize. Click the brush button beside me to change my type and color. Drag the corner of this bubble to resize it.</span>
+          </li>
+        </ul>
+        <div class="welcome-actions">
+          <button id="welcomeDismiss" class="btn ghost" type="button">Got it</button>
+          <button id="welcomeTry" class="btn primary" type="button">Try a message</button>
+        </div>
+      </div>
+
+      <div id="composerView" class="composer-view" hidden>
+        <header class="bubble-head">
+          <div class="head-brand">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="head-title">Quick message</span>
+          </div>
+          <div class="head-actions">
+            <label class="target-select" title="Who receives this message?">
+              <span class="target-to">To</span>
+              <select id="targetSelect" aria-label="Send quick message to">
+                <option value="buffy">Buffy</option>
+                <option value="current">Current chat</option>
+              </select>
+              <svg class="target-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </label>
+            <button id="closeBubble" class="icon-btn" type="button" aria-label="Close quick message" title="Close (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="input-card">
+          <textarea id="messageInput" rows="2" maxlength="4000" placeholder="Ask Buffy anything…" aria-label="Quick message" autocomplete="off" spellcheck="true"></textarea>
+          <input id="imageInput" type="file" accept="image/png,image/jpeg,image/gif,image/bmp,.png,.jpg,.jpeg,.gif,.bmp" multiple hidden>
+          <div id="attachmentList" class="attachment-list" aria-label="Attached images" hidden></div>
+          <div class="input-foot">
+            <button id="attachBtn" class="attach-btn" type="button" aria-label="Add images" title="Add images">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+            </button>
+            <span class="input-hint">Enter to send · Shift+Enter for a new line</span>
+            <button id="sendBtn" class="send-btn" type="button" aria-label="Send to FreeBuff" title="Send" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5.5 11.5 6.5-6.5 6.5 6.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="chips" class="chips" aria-label="Quick actions"></div>
+
+        <div id="addForm" class="add-form" hidden>
+          <input id="addLabel" class="add-input" type="text" maxlength="16" placeholder="Shortcut name (for example, Slack)" aria-label="Shortcut name" autocomplete="off">
+          <input id="addPrompt" class="add-input" type="text" maxlength="500" placeholder="Message it sends to FreeBuff…" aria-label="Shortcut message" autocomplete="off">
+          <div class="add-foot">
+            <span id="addError" class="add-error" role="alert"></span>
+            <div class="add-buttons">
+              <button id="addCancel" class="mini-btn ghost" type="button">Cancel</button>
+              <button id="addSave" class="mini-btn primary" type="button">Add shortcut</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite" hidden>
+          <span class="status-icon" aria-hidden="true"></span>
+          <span id="statusText" class="status-text"></span>
+          <button id="statusOpen" class="status-open" type="button" hidden>Open FreeBuff</button>
+        </div>
+
+        <footer class="bubble-foot">
+          <span id="helperText" class="helper-text">Buffy can use Gmail and Calendar connected in FreeBuff.</span>
+          <button id="emailHelp" class="link-btn" type="button" title="Open the FreeBuff integrations guide">Email setup</button>
+        </footer>
+      </div>
+
+      <div id="replyView" class="reply-view" hidden>
+        <header class="bubble-head">
+          <div class="head-brand">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="head-title">FreeBuff replied</span>
+            <span class="reply-done">Finished</span>
+          </div>
+          <div class="head-actions">
+            <button id="closeReply" class="icon-btn" type="button" aria-label="Close reply" title="Close (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </header>
+        <div id="replyText" class="reply-text" tabindex="0" aria-label="FreeBuff reply"></div>
+        <footer class="bubble-foot reply-foot">
+          <span class="helper-text">The job is finished.</span>
+          <button id="replyOpen" class="link-btn" type="button" title="Open FreeBuff to read the full reply">Open FreeBuff</button>
+        </footer>
+      </div>
+
+      <div id="petView" class="pet-view" hidden>
+        <header class="bubble-head">
+          <div class="head-brand">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="head-title">Customize pet</span>
+          </div>
+          <div class="head-actions">
+            <button id="closePet" class="icon-btn" type="button" aria-label="Close pet settings" title="Close (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="pet-section">
+          <div class="pet-section-head">
+            <span class="pet-section-title">Size</span>
+            <span id="petSizeValue" class="pet-size-value">100%</span>
+          </div>
+          <div class="pet-size-row">
+            <button id="petSizeDown" class="pet-size-btn" type="button" aria-label="Make pet smaller" title="Smaller">−</button>
+            <input id="petSizeRange" type="range" min="60" max="120" step="5" value="100" aria-label="Pet size">
+            <button id="petSizeUp" class="pet-size-btn" type="button" aria-label="Make pet bigger" title="Bigger">+</button>
+          </div>
+          <p class="pet-hint">You can also scroll over your pet to resize it.</p>
+        </section>
+
+        <section class="pet-section">
+          <div class="pet-section-head">
+            <span class="pet-section-title">Type</span>
+            <span id="petTypeHint" class="pet-size-value">Auto follows FreeBuff</span>
+          </div>
+          <div id="petTypeGrid" class="pet-type-grid"></div>
+          <div class="pet-custom-row pet-pets-row">
+            <button id="openPetsFolder" class="mini-btn ghost" type="button" title="Open the folder for AI-made pets and accessories">Pets folder</button>
+            <span id="customPetsHint" class="pet-hint pet-pets-hint">Add AI-made pet JSON files to the pets folder.</span>
+          </div>
+        </section>
+
+        <section class="pet-section">
+          <div class="pet-section-head">
+            <span class="pet-section-title">Color</span>
+            <button id="petColorAuto" class="mini-btn ghost pet-auto-btn" type="button">Match FreeBuff</button>
+          </div>
+          <div id="petSwatches" class="pet-swatches"></div>
+          <div class="pet-custom-row">
+            <label class="pet-color-field" for="petAccentColor"><span>Body</span><input id="petAccentColor" type="color" value="#6da34d" aria-label="Body color"></label>
+            <label class="pet-color-field" for="petTextColor"><span>Outfit</span><input id="petTextColor" type="color" value="#181a19" aria-label="Outfit color"></label>
+          </div>
+        </section>
+
+        <section class="pet-section">
+          <div class="pet-section-head">
+            <span class="pet-section-title">Tricks</span>
+            <span class="pet-size-value">Click to play</span>
+          </div>
+          <div class="pet-tricks">
+            <button class="pet-trick-btn" type="button" data-pet-trick="greeting">Wave</button>
+            <button class="pet-trick-btn" type="button" data-pet-trick="celebrate">Dance</button>
+            <button class="pet-trick-btn" type="button" data-pet-trick="asleep">Nap</button>
+            <button class="pet-trick-btn" type="button" data-pet-trick="idle">Wake</button>
+          </div>
+          <p class="pet-hint">Click the mouse wheel on the pet to make him dance. He naps after 30 seconds without use.</p>
+        </section>
+      </div>
+    </section>
+
+    <div id="mascotWrap" class="mascot-wrap" data-hit role="button" tabindex="0" aria-label="Buffy. Double-click to open FreeBuff. Right-click for a quick message. Scroll to resize. Use the × button to quit.">
+      <button id="quitBtn" class="quit-btn" type="button" aria-label="Quit Buffy" title="Quit Buffy (Ctrl+Q)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+      <button id="customizeBtn" class="customize-btn" type="button" aria-label="Customize pet" title="Customize pet (size, type, color)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.8 1.8 0 0 0 1.3-3 1.8 1.8 0 0 1 1.3-3H18a3.2 3.2 0 0 0 3.2-3.2A8.8 8.8 0 0 0 12 3Z"/><circle cx="7.8" cy="10.2" r="1"/><circle cx="11" cy="6.9" r="1"/><circle cx="15.2" cy="8" r="1"/></svg>
+      </button>
+      <div class="hover-hint" aria-hidden="true">Double-click: open FreeBuff · Right-click: message · Scroll: resize</div>
+      <div class="work-badge" aria-hidden="true">
+        <span>Coding</span>
+        <span class="work-dots"><i></i><i></i><i></i></span>
+      </div>
+      <div id="mascot" class="mascot" aria-hidden="true">
+        <div class="pet-scale">
+          <div id="buffyHost" class="buffy-host"></div>
+        </div>
+      </div>
+      <div class="mascot-shadow" aria-hidden="true"></div>
+    </div>
+  </div>
+  <script src="buffy-engine.js"></script>
+  <script src="custom-pets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

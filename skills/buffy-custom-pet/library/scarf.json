@@ -1,0 +1,7 @@
+{
+  "id": "scarf",
+  "name": "Scarf",
+  "slot": "mid",
+  "colors": { "scarf": "#c0392b", "scarfShade": "#8e2a20" },
+  "svg": "<g><path d=\"M{{tx-tw*0.34}},{{torsoTop+2}} Q{{tx}},{{torsoTop+th*0.22}} {{tx+tw*0.34}},{{torsoTop+2}} Q{{tx+tw*0.3}},{{torsoTop+th*0.3}} {{tx}},{{torsoTop+th*0.26}} Q{{tx-tw*0.3}},{{torsoTop+th*0.3}} {{tx-tw*0.34}},{{torsoTop+2}} Z\" fill=\"{{scarf}}\"/><path d=\"M{{tx+tw*0.16}},{{torsoTop+th*0.2}} L{{tx+tw*0.24}},{{torsoTop+th*0.72}} L{{tx+tw*0.08}},{{torsoTop+th*0.76}} L{{tx+tw*0.04}},{{torsoTop+th*0.24}} Z\" fill=\"{{scarfShade}}\"/></g>"
+}

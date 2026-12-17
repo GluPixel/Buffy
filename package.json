@@ -1,0 +1,65 @@
+{
+  "name": "buffy",
+  "productName": "Buffy",
+  "version": "1.0.0",
+  "description": "Buffy — a desktop buddy for FreeBuff with quick messages and email shortcuts.",
+  "main": "src/main.cjs",
+  "author": "Buffy",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build:bridge": "node scripts/build-bridge.mjs",
+    "icons": "node scripts/make-icons.cjs",
+    "start": "electron .",
+    "dist": "npm run build:bridge && electron-builder --win nsis --x64",
+    "pack": "npm run build:bridge && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "sharp": "^0.34.4"
+  },
+  "build": {
+    "appId": "com.buffy.desktop",
+    "productName": "Buffy",
+    "copyright": "Copyright © 2026 Buffy",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/BuffyBridge.exe",
+        "to": "BuffyBridge.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "Buffy-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Buffy",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "runAfterFinish": true
+    }
+  }
+}

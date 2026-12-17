@@ -1,0 +1,7 @@
+{
+  "id": "top-hat",
+  "name": "Top hat",
+  "slot": "hat",
+  "colors": { "hat": "#2b2233", "hatBand": "#8a2f3c", "hatShine": "#4a3f5c" },
+  "svg": "<g><rect x=\"{{hx-34}}\" y=\"{{headTop-56}}\" width=\"68\" height=\"50\" rx=\"6\" fill=\"{{hat}}\"/><rect x=\"{{hx-34}}\" y=\"{{headTop-18}}\" width=\"68\" height=\"10\" fill=\"{{hatBand}}\"/><rect x=\"{{hx-56}}\" y=\"{{headTop-8}}\" width=\"112\" height=\"12\" rx=\"6\" fill=\"{{hat}}\"/><path d=\"M{{hx-22}},{{headTop-50}} Q{{hx-26}},{{headTop-38}} {{hx-22}},{{headTop-28}}\" fill=\"none\" stroke=\"{{hatShine}}\" stroke-width=\"3\" stroke-linecap=\"round\"/></g>"
+}
