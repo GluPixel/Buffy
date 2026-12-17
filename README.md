@@ -25,7 +25,10 @@ look, or make your own custom pets.
 - **Customize pet** — pick the pet type (Buffy, Doc, Cheffy, Old Buff, Rocky, or a custom
   pet), change body and outfit colors, match the FreeBuff theme, and play tricks.
 - **Custom pets and accessories** — add your own pet JSON files with a palette, hidden
-  parts, and SVG layers. See [docs/CUSTOM_PETS.md](docs/CUSTOM_PETS.md).
+  parts, and SVG layers. The `buffy-custom-pet` AI skill builds detailed pets with a
+  real coding animation in the `working` state, reusable accessories, and real-engine
+  previews. See [docs/CUSTOM_PETS.md](docs/CUSTOM_PETS.md) and
+  [skills/README.md](skills/README.md).
 - **Tray menu** — quick message, open FreeBuff, customize, pet size, message target,
   always on top, start with Windows, reset position, and quit.
 - **FreeBuff bridge** — a small C# helper (`bridge/Program.cs`) finds the FreeBuff window,
@@ -87,6 +90,34 @@ npm run dist   # dist/Buffy-Setup-1.0.0.exe
 
 The full guide is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
+## Make custom pets with an AI
+
+The repo includes the **`buffy-custom-pet` skill** in
+[`skills/buffy-custom-pet/`](skills/buffy-custom-pet/SKILL.md). Give it to an AI
+assistant (or upload `skills.zip`) and ask for a pet. The skill teaches the AI to:
+
+- design a finished character with a clear silhouette, readable face and 2–4
+  signature details;
+- build detailed, animated accessories (4+ parts each) and reuse the parts library;
+- replace the rig's built-in `working` prop (newspaper, clipboard, knife, guitar,
+  barbell) with a real coding animation: a laptop or holographic code screen with
+  live code, typing paws, coffee and a glow;
+- cover all 14 states and both colour modes;
+- render state sheets, app-size previews, working filmstrips and animated GIFs with
+  the real Buffy engine, then look at them and fix what is wrong.
+
+Quick start (from the repo root):
+
+```bash
+node skills/buffy-custom-pet/scripts/pet.cjs list
+node skills/buffy-custom-pet/scripts/pet.cjs render examples/pets/pixel-gamer.json --repo . --out previews
+```
+
+Open `previews/sheet-default.png`, `previews/strip-working-default.png`,
+`previews/working-default.gif` and `previews/small-sheet-default.png` to see the
+result. To share the skill, send `skills.zip` or the `skills/buffy-custom-pet`
+folder. Full instructions: [skills/README.md](skills/README.md).
+
 ## Where files live
 
 | Path | What it is |
@@ -105,7 +136,7 @@ docs/              User guide, development guide, config reference, custom pets
 examples/          Example pets and accessories
 resources/         Built BuffyBridge.exe (made by npm run build:bridge)
 scripts/           Build scripts (bridge, icons)
-skills/            "buffy-custom-pet" skill for AI assistants
+skills/            "buffy-custom-pet" skill for AI assistants (SKILL.md, references, library, toolkit, example)
 src/
   main.cjs         Electron main process: window, layout, config, tray, IPC
   preload.cjs      Safe bridge between the page and the main process
@@ -122,6 +153,7 @@ src/
 
 - [User guide](docs/USER_GUIDE.md) — every action, the bubble, the tray menu, and edge behavior.
 - [Custom pets and accessories](docs/CUSTOM_PETS.md) — make your own pet JSON files.
+- [AI pet skill](skills/README.md) — install and share the `buffy-custom-pet` skill.
 - [Configuration](docs/CONFIG.md) — every field in `config.json`.
 - [Development](docs/DEVELOPMENT.md) — run, build, test, and understand the layout code.
 

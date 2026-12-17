@@ -1,7 +1,7 @@
 {
   "id": "testy",
   "name": "Testy",
-  "description": "A tiny mint-green sprout buddy: a simple test pet for custom layers.",
+  "description": "A tiny mint-green sprout buddy who codes on a floating holographic screen.",
   "base": "old-buff",
   "palette": {
     "body": "#93e6b4",
@@ -23,7 +23,17 @@
     "zzz": "#eafff5",
     "sweat": "#8fd7ff"
   },
-  "hide": ["hat", "band", "face", "mid", "back", "worldFront"],
+  "hide": [
+    "hat",
+    "band",
+    "face",
+    "mid",
+    "back",
+    "worldFront"
+  ],
+  "accessories": [
+    "holo-code-screen"
+  ],
   "idleTop": 18,
   "layers": [
     {

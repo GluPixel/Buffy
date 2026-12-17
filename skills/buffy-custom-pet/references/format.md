@@ -13,7 +13,7 @@
 |`description`|One sentence, cut 140.|
 |`base`|buffy, doc, chef, old-buff, rocker; default buffy.|
 |`palette`|`key:"#rrggbb"` (3 ok); key = token name, not geometry token; `flame` = 3 hex. Standard: body, shade, outfit, gear, ink, white, pupil, blush, blushColor, flame, shadow, dust (custom mode replaces), sleeve (always); others = **extra** (`coat`) -> `{{key}}`.|
-|`hide`|band, hat, headBack, face, torso, mid, front, back, worldBack, worldFront, speech, blush.|
+|`hide`|band, hat, headBack, face, torso, mid, front, back, worldBack, worldFront, speech, blush. Hide the rig's working prop in `working` with `mid`/`front`/`worldFront` (see Base rigs).|
 |`accessories`|Ids or override objects; drawn first.|
 |`layers`|Inline layers; after accessories.|
 |`preview`|viewBox `"minX minY width height"`; defaults buffy `32 22 134 118`, doc `30 18 136 118`, chef `2 -48 184 162`, old-buff `25 -1 152 134`, rocker `-10 -16 178 146`.|
@@ -53,10 +53,12 @@ All: squircle head+big eyes, pill torso, capsule arms (hands r≈10.5), ellipse 
 |Base|Look|Hideable (`hide`)|
 |-|-|-|
 |`buffy`|Plain, smile, headband.|`torso` scarf tails; `band` headband; `blush` cheeks.|
-|`old-buff`|Big low head (96×88), flat cap, white brows+mustache+mouth (`face`), cane.|`hat` cap·`band` headband·`face` brows+mustache+**mouth**·`mid` cane·`blush` cheeks.|
-|`rocker`|Pompadour, lapel jacket+shirt+zip, electric guitar, sparkles.|`hat` pompadour·`torso` jacket+shirt (body plain; `wear.sleeve` still paints arms)·`face` no idle change.|
-|`doc`|Mirror band, round glasses+sparkles, lab coat/vest, red book.|`face` glasses+sparkles·`mid` book·`torso` lab coat/vest·`band` mirror band.|
-|`chef`|White toque, apron+neckerchief, mustache, wooden spoon.|`hat` toque·`face` mustache·`torso` apron+neckerchief·`band` headband.|
+|`old-buff`|Big low head (96×88), flat cap, white brows+mustache+mouth (`face`), cane.|`hat` cap·`band` headband·`face` brows+mustache+**mouth**·`mid` cane + **newspaper**·`back` leaning prop·`blush` cheeks.|
+|`rocker`|Pompadour, lapel jacket+shirt+zip, electric guitar, sparkles.|`hat` pompadour·`torso` jacket+shirt (body plain; `wear.sleeve` still paints arms)·`face` no idle change·`mid` **guitar**·`worldFront` **sound lines**.|
+|`doc`|Mirror band, round glasses+sparkles, lab coat/vest, red book.|`face` glasses+sparkles·`mid` book + **clipboard**·`front` **pen hand**·`worldFront` **sweat lines**·`torso` lab coat/vest·`band` mirror band.|
+|`chef`|White toque, apron+neckerchief, mustache, wooden spoon.|`hat` toque·`face` mustache·`torso` apron+neckerchief·`band` headband·`front` **knife hand**·`worldFront` **cutting board + veggies**.|
+
+**Working state:** the bold parts above are the rig's built-in `working` animation. Hide them and add a coding prop (`coding-laptop` or `holo-code-screen`) so the pet looks like it is coding. `old-buff` + `hide: ["mid","back"]` is the cleanest base. Full table: `references/working-animation.md`.
 
 **Can't** hide: eyes, head/torso shape, arms, hands, feet, rig mouth (`buffy`/`rocker`/`doc` smile, `chef` open mouth). All hidden: `old-buff` **eyes only** (draw mouth); others eyes+own mouth/smile. Fixed-colour extras (cap, doc coat/book, toque, rocker guitar/jacket): `hide`+own layer.
 
@@ -99,3 +101,4 @@ Idle (all bases): hx=tx=100, headBottom=headTop+88, eyeY=headTop+46, mouthY=head
 - **Never** bake idle numbers; use tokens+offsets (`eyeY+12`, `torsoTop+th*0.3`). Tokens follow every pose and squash/stretch: buffy `poked` `tw=81.8, th=42.8`, `dragged` `tw=67, th=57.2`; `asleep` `hx` 104, `question` 102.
 - **Head** group rotates about `(hx, headBottom−4)` (`hat`,`headBack`,`head`,`face` slots); `mid`,`front`,`torso`,`back` follow body.
 - **Hands travel**: buffy `handR` (138,150) -> (152.8,106.3) `needs-you`, (143.6,108.6) `done`. Rig draws speech bubbles/particles (`thinking`,`question`,`stuck`,`waiting`); hide `speech` only if replacing.
+- **Working pose**: `old-buff` hands at chest (`handL` 60,143; `handR` 140,149); `doc` (`72,155` / `110,145`); `chef` (`68,145` / `146,109`); `rocker` (`77,149` / `138,126`); `buffy` hands lift 32 px (`74,125` / `126,125`). Anchor working props to `tx`/`torsoTop`/`tw`/`th`; see `references/working-animation.md`.

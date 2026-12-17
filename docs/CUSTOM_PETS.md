@@ -3,7 +3,13 @@
 Buffy can load custom pets made by an AI (or by hand). A custom pet uses one of
 FreeBuff's built-in animation rigs, so it moves, naps, gets poked, works out and
 plays every trick like a normal pet. You change its colors, hide built-in parts,
-and add reusable accessories (hats, jackets, belts, chains, anything).
+and add reusable accessories (hats, jackets, belts, chains, laptops, anything).
+
+For the best results, give an AI the **`buffy-custom-pet` skill** in
+[`skills/buffy-custom-pet/`](../skills/buffy-custom-pet/SKILL.md). It includes a
+detailed design guide, a reusable parts library, a working/coding animation spec,
+and a toolkit that renders previews with the real Buffy engine. You can share the
+skill as `skills.zip` in the repo root.
 
 ## Where files go
 
@@ -25,13 +31,16 @@ config as `"custom:<id>"`. Nothing changes for the built-in pets.
 
 ## AI start prompt
 
-Give an AI working on this project this prompt (adjust the look you want):
+Give an AI working on this project the skill and this prompt (adjust the look you want):
 
-> Read `docs/CUSTOM_PETS.md` and `examples/pets/titan.json`. Build a new buff
-> custom pet for Buffy as a JSON file in `%APPDATA%\Buffy\pets\<id>.json`.
-> Use an existing base rig, give it its own palette and custom SVG layers, and
-> add built-in or custom accessories such as `old-buff-hat` or
-> `rocker-jacket`. Validate the JSON and make sure its layer tokens render.
+> Read `skills/buffy-custom-pet/SKILL.md` and follow it. Build a new custom pet
+> for Buffy as a JSON file in `%APPDATA%\Buffy\pets\<id>.json`. Use `old-buff`
+> with `hide: ["mid","back"]` and the `coding-laptop` accessory so the `working`
+> state shows coding, not a newspaper. Give it its own palette, detailed SVG
+> layers for all 14 states, and reusable accessories where it makes sense. Render
+> the previews with `scripts/pet.cjs render`, view the sheet, idle zoom, working
+> strip/GIF and app-size previews in both colour modes, and fix what looks wrong
+> before you finish.
 
 ## Pet file
 
@@ -88,6 +97,58 @@ Add them directly:
 ```json
 "accessories": ["old-buff-hat", "rocker-jacket"]
 ```
+
+## Working (coding) animation
+
+The app shows the **"Coding…"** badge while FreeBuff works. The pet must look like
+it is coding in the `working` state. Each base rig has a built-in working prop
+that you must hide before you add your own:
+
+| Base rig | Built-in working prop | Hide to replace it |
+| --- | --- | --- |
+| `old-buff` | Newspaper in `mid`, leaning prop in `back` | `mid`, `back` |
+| `doc` | Clipboard in `mid`, pen hand in `front`, sweat in `worldFront` | `mid` (add `front` if the pen peeks out) |
+| `chef` | Knife hand in `front`, cutting board + veggies in `worldFront` | `front`, `worldFront` |
+| `rocker` | Guitar in `mid`, sound lines in `worldFront`; headbanging pose | `mid`, `worldFront` (avoid for coding pets) |
+| `buffy` | Deadlift barbell (`mid`, `front`, `worldFront`); hands lift 32 px | `mid`, `front`, `worldFront` (avoid for coding pets) |
+
+`old-buff` is the best base for a coding pet. The `coding-laptop` library part
+sits in `front`, covers the rig hands, and draws a detailed laptop with live code,
+typing paws, a keyboard, a coffee mug and a soft glow:
+
+```json
+{
+  "id": "my-coder",
+  "name": "My Coder",
+  "base": "old-buff",
+  "palette": { "body": "#f2c49b", "shade": "#cf946c", "outfit": "#4b5fc7", "white": "#fff9f2", "ink": "#2a1e36" },
+  "hide": ["hat", "band", "face", "mid", "back", "blush"],
+  "accessories": ["coding-laptop"],
+  "layers": [
+    { "id": "brows-focused", "slot": "head", "states": ["working", "running"], "svg": "<path d=\"M{{hx-27}},{{eyeY-20}} L{{hx-13}},{{eyeY-24}} M{{hx+27}},{{eyeY-20}} L{{hx+13}},{{eyeY-24}}\" fill=\"none\" stroke=\"{{ink}}\" stroke-width=\"3\" stroke-linecap=\"round\"/>" }
+  ]
+}
+```
+
+Copy `skills/buffy-custom-pet/library/coding-laptop.json` (and the other library
+parts) into `%APPDATA%\Buffy\pets\accessories\` to use them. `holo-code-screen`
+is a second working prop: a floating holographic code screen with a light
+keyboard, for robots, wizards and space pets. See
+[`skills/buffy-custom-pet/references/working-animation.md`](../skills/buffy-custom-pet/references/working-animation.md)
+for the full spec, geometry, motion formulas and alternatives.
+
+## Skill library parts
+
+The skill ships reusable, detailed accessories in
+`skills/buffy-custom-pet/library/`. Copy them to `pets\accessories\` (or use
+`node skills/buffy-custom-pet/scripts/pet.cjs part` to save your own):
+
+- `coding-laptop` (`front`, `working`): laptop with live code, typing paws, keyboard, coffee, glow.
+- `holo-code-screen` (`front`, `working`): floating holographic code screen, light keyboard, typing paws, chip, sparkle.
+- `gaming-headset` (`hat`, all states): neon headset with pulsing lights and a mic LED.
+- `gamer-hoodie` (`torso`, all states): hoodie with pocket, swaying drawstrings and a pulsing pixel heart.
+- `game-controller` (`front`, `working`): detailed controller with animated sticks and buttons (only for a pet whose job is gaming).
+- `top-hat`, `cape`, `scarf`, `round-glasses`: hats, cloth and face wear.
 
 ## Custom accessory files
 
@@ -173,5 +234,15 @@ custom warm palette, layers in the champion belt and gold chain, and wears
 recolored versions of Old Buff's hat and Rocky's jacket.
 
 `examples/pets/testy.json` is a second example: a mint-green sprout buddy with a
-custom head capsule, belly patch, state-specific mouths, and sparkle layers. It
-is a good starting point for a pet with many custom layers.
+custom head capsule, belly patch, state-specific mouths, sparkle layers, and a
+`holo-code-screen` in the `working` state. It is a good starting point for a pet
+with many custom layers and a non-laptop coding prop.
+
+`examples/pets/pixel-gamer.json` is the gamer-coder example: a blue hoodie, a
+neon gaming headset, a pixel heart, and a `coding-laptop` in the `working` state.
+It uses the skill library parts and shows the full 14-state face and effects set.
+Render it with:
+
+```bash
+node skills/buffy-custom-pet/scripts/pet.cjs render examples/pets/pixel-gamer.json --repo . --out previews
+```

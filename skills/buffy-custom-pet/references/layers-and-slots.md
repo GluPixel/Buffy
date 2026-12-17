@@ -23,7 +23,7 @@ Order = list order (`accessories`, then `layers`; later on top), base garment fi
 |`idle`|Rest.|
 |`greeting`|Waves right hand high.|
 |`thinking`|Hand to chin, thought dots.|
-|`working`|Head down, hands at chest (`old-buff` paper).|
+|`working`|Head down, hands at chest. **Coding state:** hide the rig's working prop and add a coding laptop or code screen (see below).|
 |`running`|Leans, speed lines, sweat; `handL` back.|
 |`waiting`|One hand out.|
 |`needs-you`|Arms raised, splutter; `hx` may shift.|
@@ -57,9 +57,47 @@ Rig torso = capsule: straight top/bottom (`tw−th`), squircle ends radius `th/2
 
 Head = same squircle capsule, width 96 (`hx−48 … hx+48`), height `headBottom−headTop` (88 every state), from `node scripts/pet.cjs path --head`. For whole-head art (animals, robots, masks), draw it in **`hat`** with e.g. `fill="{{fur}}"`: it draws after head fill and headband, *before* eyes, pupils, blush, mouth, so face features stay on top (verified on old-buff, all 14 states). Add `"band"` to `hide` if a headband could show; ears/horns/hats in later `hat` layers.
 
+## Working state: replace the rig prop
+
+The app shows **"Coding…"** in `working`. Do not leave the rig's built-in working prop. Hide it and add a coding prop.
+
+|Base|Built-in working prop|Hide|Notes|
+|-|-|-|-|
+|`old-buff`|Newspaper in `mid`, leaning prop in `back`|`mid`, `back`|**Best base.** Hands at chest; `coding-laptop` covers the rig hands.|
+|`doc`|Clipboard in `mid`, pen hand in `front`, sweat in `worldFront`|`mid`|The laptop covers the pen hand; add `front` if the pen peeks out.|
+|`chef`|Knife hand in `front`, cutting board + veggies in `worldFront`|`front`, `worldFront`|Hiding `front` removes rig front props in other states.|
+|`rocker`|Guitar in `mid`, sound lines in `worldFront`; headbanging pose|`mid`, `worldFront`|Avoid for coding pets; the pose looks odd with a laptop.|
+|`buffy`|Deadlift barbell (`mid`, `front`, `worldFront`); hands lift 32 px; strained eyes|`mid`, `front`, `worldFront`|Avoid for coding pets; the workout face looks odd with a laptop.|
+
+**Coding laptop recipe (`library/coding-laptop.json`):**
+
+```json
+{
+  "base": "old-buff",
+  "hide": ["hat", "band", "face", "mid", "back", "blush"],
+  "accessories": ["coding-laptop"],
+  "layers": [
+    { "id": "brows-focused", "slot": "head", "states": ["working", "running"], "svg": "..." }
+  ]
+}
+```
+
+- Slot `front`, `states: ["working"]`. The laptop draws the lid, screen, code, keyboard deck, typing paws, mug and glow. It covers the rig hands, so do not add a custom hand layer in `working`.
+- Screen top at `torsoTop - th*0.31` (just below the eyes); deck at `torsoTop + th*0.40 … +0.70`; deck width `tw*1.28` (`tx ± tw*0.64`); typing paws at `tx ± tw*0.27`, `torsoTop + th*0.515`.
+- Add focused brows in `head` with `states: ["working"]`. The rig's working pose already looks down at the screen.
+- Keep the laptop inside x 30…170. The mug ends at `tx + tw*0.64 + 10.5`.
+- Alternative: `holo-code-screen` (floating screen + light keyboard) for robots, wizards and space pets.
+- Full spec, motion formulas, alternatives and QA: `references/working-animation.md`.
+
 ## Recipes
 
-Library parts (`library/`: `top-hat`, `cape`, `scarf`, `round-glasses`) are ready to use (add the id to `accessories`) or copy as a starting point.
+Library parts (`library/`: `coding-laptop`, `holo-code-screen`, `gaming-headset`, `gamer-hoodie`, `game-controller`, `top-hat`, `cape`, `scarf`, `round-glasses`) are ready to use (add the id to `accessories`) or copy as a starting point.
+
+- **Coding laptop (`front`, `working`):** `library/coding-laptop.json`; see the working section above and `references/working-animation.md`.
+- **Holo code screen (`front`, `working`):** `library/holo-code-screen.json`; floating translucent screen, glowing keyboard strip, typing paws, floating chip, sparkle.
+- **Gaming headset (`hat`, all states):** `library/gaming-headset.json`; pulsing neon headband and ear cups, mic boom with LED.
+- **Gamer hoodie (`torso`, all states):** `library/gamer-hoodie.json`; squircle hoodie, pocket, swaying drawstrings, pulsing pixel heart.
+- **Game controller (`front`, `working`):** `library/game-controller.json`; detailed controller with animated sticks and buttons. Use only for a pet whose job is gaming; do not combine it with a laptop.
 
 - **Hat (`hat`):** on `headTop`; brim dips 3–10 below headband (no tilt gap), ≈ `hx±50…60`. Tall hats: `idleTop` ≈ hat top, widen `preview`. See `library/top-hat.json`.
 - **Glasses (`head`):** `library/round-glasses.json` uses `hx+faceDx±19.5`, `eyeY`, r 16; `hx+faceDx` keeps them on the face in chef `stuck`.
@@ -67,4 +105,4 @@ Library parts (`library/`: `top-hat`, `cape`, `scarf`, `round-glasses`) are read
 - **Cape / wings / tail (`back`):** shoulders (`shoulderL`, `shoulderR`, `torsoTop`) out/down; torso/arms paint over. `worldBack` stays upright on lean. See `library/cape.json`.
 - **Held prop (`front`):** `handR.x/.y` tracks every wave: `<path d="M{{handR.x}},{{handR.y+8}} L{{handR.x}},{{handR.y+40}}" stroke="{{wood}}" stroke-width="4.2" stroke-linecap="round"/><circle cx="{{handR.x}}" cy="{{handR.y}}" r="10" fill="{{glove}}"/>`. Prop first, hand cover on top. Cane swaps hands (`handR` idle/running/waiting/asleep, `handL` else) -> two state layers.
 - **Gloves (`front`):** circles at `handR`/`handL` r 11, `fill="{{glove}}"`; left `except: ["idle"]`.
-- **Emotes (`worldFront`/`worldBack`):** sparkles/notes (`celebrate`), Zzz loop via `t` (`asleep`), steam (`working`); raw coords 0…200 x, 0…180 y; ignore rotation.
+- **Emotes (`worldFront`/`worldBack`):** sparkles/notes (`celebrate`), Zzz loop via `t` (`asleep`), steam (`working`); raw coords 0…200 x, 0…180 y; ignore rotation. Keep effects inside x −45…245, y −85…205.

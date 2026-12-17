@@ -66,7 +66,9 @@ scripts/make-icons.cjs    Makes icon and tray images
 assets/                   Icons, tray images, mascot.svg
 docs/                     Documentation
 examples/                 Example pets and accessories
-skills/buffy-custom-pet/  AI skill for making custom pets
+examples/pets/pixel-gamer.json  Gamer-coder example (coding laptop, 14 states)
+skills/buffy-custom-pet/  AI skill for making custom pets (SKILL.md, references, library, toolkit, example)
+skills.zip                Packaged skill for sharing
 resources/                Built BuffyBridge.exe
 ```
 

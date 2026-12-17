@@ -15,5 +15,3 @@ dist/
 Thumbs.db
 Desktop.ini
 
-# Packaged skill archive (the source is in skills/)
-skills.zip
