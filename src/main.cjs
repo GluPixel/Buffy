@@ -485,6 +485,193 @@ function watchFreeBuffCharacter() {
   }, 1000)
 }
 
+// ---------------------------------------------------------------- FreeBuff CLI
+
+// The FreeBuff CLI (npm install -g freebuff) is a terminal app. It keeps its chats as
+// files: <config>/projects/<project>/chats/<chat>/chat-messages.json + log.jsonl.
+// Buffy reads those files to follow CLI tasks for every pet (built-in and custom).
+
+const CLI_POLL_MS = 1200
+const CLI_WORK_TIMEOUT_MS = 20 * 60 * 1000
+const CLI_STALL_MS = 5 * 60 * 1000
+const CLI_STARTUP_FRESH_MS = 5 * 60 * 1000
+const CLI_RECENT_USE_MS = 30 * 60 * 1000
+const CLI_MAX_REPLY = 4000
+
+let cliRecentChatAt = 0
+
+function freeBuffCliConfigDir() {
+  const override = process.env.FREEBUFF_CONFIG_DIR
+  // The CLI rejects a relative config path, so ignore one here too.
+  if (override && path.isAbsolute(override)) return override
+  return path.join(os.homedir(), '.config', 'manicode')
+}
+
+function freeBuffCliProjectsDir() {
+  return path.join(freeBuffCliConfigDir(), 'projects')
+}
+
+function findFreeBuffCliExe() {
+  const override = process.env.FREEBUFF_EXE
+  if (override && isFile(override)) return override
+  const native = path.join(freeBuffCliConfigDir(), process.platform === 'win32' ? 'freebuff.exe' : 'freebuff')
+  if (isFile(native)) return native
+  const names = process.platform === 'win32' ? ['freebuff.exe', 'freebuff.cmd', 'freebuff.bat'] : ['freebuff']
+  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean)
+  for (const dir of dirs) {
+    for (const name of names) {
+      const candidate = path.join(dir, name)
+      if (isFile(candidate)) return candidate
+    }
+  }
+  return null
+}
+
+function freeBuffCliAvailable() {
+  return !!findFreeBuffCliExe() || fs.existsSync(freeBuffCliProjectsDir())
+}
+
+// The newest CLI chat (by chat-messages.json / log.jsonl write time) across all projects.
+function findNewestCliChat() {
+  const projectsDir = freeBuffCliProjectsDir()
+  let projects = []
+  try {
+    projects = fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+  } catch { return null }
+  let best = null
+  for (const project of projects) {
+    const chatsDir = path.join(projectsDir, project, 'chats')
+    let chats = []
+    try {
+      chats = fs.readdirSync(chatsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+    } catch { continue }
+    for (const chat of chats) {
+      const dir = path.join(chatsDir, chat)
+      const messagesPath = path.join(dir, 'chat-messages.json')
+      const logPath = path.join(dir, 'log.jsonl')
+      let mtime = 0
+      try { mtime = fs.statSync(messagesPath).mtimeMs } catch { continue }
+      try { mtime = Math.max(mtime, fs.statSync(logPath).mtimeMs) } catch {}
+      if (!best || mtime > best.mtime) best = { key: dir, project, chat, dir, messagesPath, logPath, mtime }
+    }
+  }
+  return best
+}
+
+function cliProjectRootForChat(chatDir) {
+  try {
+    const state = JSON.parse(fs.readFileSync(path.join(chatDir, 'run-state.json'), 'utf8'))
+    const root = state && state.sessionState && state.sessionState.fileContext && state.sessionState.fileContext.projectRoot
+    if (typeof root === 'string' && root && fs.existsSync(root)) return root
+  } catch {}
+  return null
+}
+
+function countOccurrences(text, needle) {
+  if (!text || !needle) return 0
+  let count = 0
+  let from = 0
+  for (;;) {
+    const at = text.indexOf(needle, from)
+    if (at < 0) return count
+    count += 1
+    from = at + needle.length
+  }
+}
+
+// The final answer of a CLI assistant message is its last text block.
+function cliAnswerText(ai) {
+  const blocks = Array.isArray(ai.blocks) ? ai.blocks : []
+  let last = ''
+  for (const block of blocks) {
+    if (block && block.type === 'text' && typeof block.content === 'string' && block.content.trim()) last = block.content
+  }
+  if (last) return last.trim()
+  if (typeof ai.content === 'string' && ai.content.trim()) return ai.content.trim()
+  return ''
+}
+
+// Read one CLI chat: message list (chat-messages.json) + run markers (log.jsonl).
+function readCliChatSnapshot(chat) {
+  let messages = null
+  try { messages = JSON.parse(fs.readFileSync(chat.messagesPath, 'utf8')) } catch { return null }
+  if (!Array.isArray(messages)) return null
+  let logText = ''
+  try { logText = fs.readFileSync(chat.logPath, 'utf8') } catch {}
+  let lastUserId = -1
+  let lastUserText = ''
+  let lastAiId = -1
+  let lastAi = null
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i]
+    if (!m || typeof m !== 'object') continue
+    if (m.variant === 'user') {
+      lastUserId = i
+      lastUserText = typeof m.content === 'string' ? m.content : ''
+    } else if (m.variant === 'ai') {
+      lastAiId = i
+      lastAi = m
+    }
+  }
+  const answer = lastAi ? cliAnswerText(lastAi) : ''
+  return {
+    count: messages.length,
+    sent: countOccurrences(logText, '[send-message]'),
+    finished: countOccurrences(logText, 'Main prompt finished'),
+    lastUserId,
+    lastUserText,
+    lastAiId,
+    complete: !!(lastAi && lastAi.isComplete === true),
+    answer,
+    answerKey: answer.length + ':' + answer.slice(0, 60),
+  }
+}
+
+function normalizeCliText(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim()
+}
+
+// True when a prompt sent by Buffy reached a CLI chat file (checks all projects).
+function findCliDeliveredChat(prompt, sinceMs) {
+  const want = normalizeCliText(prompt)
+  if (!want) return null
+  const projectsDir = freeBuffCliProjectsDir()
+  let projects = []
+  try {
+    projects = fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+  } catch { return null }
+  for (const project of projects) {
+    const chatsDir = path.join(projectsDir, project, 'chats')
+    let chats = []
+    try {
+      chats = fs.readdirSync(chatsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
+    } catch { continue }
+    for (const chat of chats) {
+      const dir = path.join(chatsDir, chat)
+      const file = path.join(dir, 'chat-messages.json')
+      try {
+        if (fs.statSync(file).mtimeMs < sinceMs - 2000) continue
+        const messages = JSON.parse(fs.readFileSync(file, 'utf8'))
+        if (!Array.isArray(messages)) continue
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const m = messages[i]
+          if (m && m.variant === 'user' && typeof m.content === 'string' && normalizeCliText(m.content) === want) return dir
+        }
+      } catch {}
+    }
+  }
+  return null
+}
+
+async function waitForCliDelivery(prompt, sinceMs, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    if (findCliDeliveredChat(prompt, sinceMs)) return true
+    if (Date.now() >= deadline) return false
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+}
+
 // ---------------------------------------------------------------- FreeBuff theme
 
 function findFreeBuffAppDataDir() {
@@ -976,13 +1163,39 @@ function runBridge(args, stdin, timeoutMs) {
   })
 }
 
+function cliRecentlyUsed() {
+  return Date.now() - cliRecentChatAt < CLI_RECENT_USE_MS
+}
+
+function openCliWindow(continueChat) {
+  const cliExe = findFreeBuffCliExe()
+  if (!cliExe) return false
+  try {
+    const chat = findNewestCliChat()
+    const cwd = (chat && cliProjectRootForChat(chat.dir)) || os.homedir()
+    const isScript = /\.(cmd|bat)$/i.test(cliExe)
+    const cmd = isScript ? (process.env.ComSpec || 'cmd.exe') : cliExe
+    const cliArgs = continueChat ? ['--continue'] : []
+    const args = isScript ? ['/c', cliExe, ...cliArgs] : cliArgs
+    // On Windows a detached console app gets its own console window.
+    const child = spawn(cmd, args, { cwd, detached: true, stdio: 'ignore' })
+    child.unref()
+    return true
+  } catch (error) {
+    console.error('[buffy] could not open the FreeBuff CLI:', error.message)
+    return false
+  }
+}
+
 async function openFreeBuff() {
   const exe = findFreeBuffExe()
-  if (!exe) {
-    shell.openExternal('https://freebuff.com/app').catch(() => {})
-    return { ok: true, opened: 'web' }
+  const useCli = freeBuffCliAvailable() && (!exe || cliRecentlyUsed())
+  if (!useCli && exe) {
+    return runBridge(['open', '--exe', exe, '--state', workoutStatePath(), '--session', String(workoutSeq)], '', 25000)
   }
-  return runBridge(['open', '--exe', exe, '--state', workoutStatePath(), '--session', String(workoutSeq)], '', 25000)
+  if (openCliWindow(true)) return { ok: true, opened: 'cli' }
+  shell.openExternal('https://freebuff.com/app').catch(() => {})
+  return { ok: true, opened: 'web' }
 }
 
 function validateAttachments(value) {
@@ -1005,16 +1218,303 @@ function validateAttachments(value) {
   return { ok: true, paths }
 }
 
+// Types a message into the FreeBuff CLI terminal window (or opens the CLI in a new window
+// when none is running). The CLI chat files then carry the work state and the reply back.
+const CLI_SEND_POWERSHELL = String.raw`
+$ErrorActionPreference = 'Stop'
+function Emit($obj) { [Console]::Out.WriteLine(($obj | ConvertTo-Json -Compress)) }
+$result = @{ ok = $false; error = 'Could not find the FreeBuff CLI window. Open FreeBuff in a terminal and try again.' }
+try {
+  Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public class BuffyCliWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+  [DllImport("kernel32.dll")] static extern bool FreeConsole();
+  [DllImport("kernel32.dll")] static extern bool AttachConsole(uint pid);
+  [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  public class Info { public long Hwnd; public uint Pid; public string Cls; public string Title; }
+  public static List<Info> Windows() {
+    List<Info> list = new List<Info>();
+    EnumWindows(delegate(IntPtr h, IntPtr l) {
+      if (!IsWindowVisible(h)) return true;
+      uint pid;
+      GetWindowThreadProcessId(h, out pid);
+      StringBuilder c = new StringBuilder(256);
+      GetClassName(h, c, 256);
+      StringBuilder t = new StringBuilder(512);
+      GetWindowText(h, t, 512);
+      Info i = new Info();
+      i.Hwnd = h.ToInt64();
+      i.Pid = pid;
+      i.Cls = c.ToString();
+      i.Title = t.ToString();
+      list.Add(i);
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
+  public static long ConsoleWindowFor(uint pid) {
+    FreeConsole();
+    bool ok = AttachConsole(pid);
+    IntPtr h = ok ? GetConsoleWindow() : IntPtr.Zero;
+    FreeConsole();
+    return h.ToInt64();
+  }
+  public static bool IsClass(long hwnd, string cls) {
+    StringBuilder c = new StringBuilder(256);
+    GetClassName(new IntPtr(hwnd), c, 256);
+    return string.Equals(c.ToString(), cls, StringComparison.Ordinal);
+  }
+  public static bool IsVisible(long hwnd) { return IsWindowVisible(new IntPtr(hwnd)); }
+  public static long Foreground() { return GetForegroundWindow().ToInt64(); }
+  public static bool ForceForeground(long hwnd) {
+    IntPtr h = new IntPtr(hwnd);
+    long fg = GetForegroundWindow().ToInt64();
+    uint fgThread = 0;
+    uint pid = 0;
+    if (fg != 0) fgThread = GetWindowThreadProcessId(new IntPtr(fg), out pid);
+    uint me = GetCurrentThreadId();
+    if (fgThread != 0 && fgThread != me) AttachThreadInput(me, fgThread, true);
+    if (IsIconic(h)) ShowWindow(h, 9); else ShowWindow(h, 5);
+    BringWindowToTop(h);
+    SetForegroundWindow(h);
+    if (fgThread != 0 && fgThread != me) AttachThreadInput(me, fgThread, false);
+    return GetForegroundWindow().ToInt64() == hwnd;
+  }
+}
+'@
+  Add-Type -AssemblyName System.Windows.Forms
+
+  $exe = $env:BUFFY_CLI_EXE
+  $cwd = $env:BUFFY_CLI_CWD
+  $prompt = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:BUFFY_CLI_PROMPT_B64))
+  $allowStart = ($env:BUFFY_CLI_START -eq '1')
+  $continueChat = ($env:BUFFY_CLI_CONTINUE -eq '1')
+
+  $procList = @()
+  try { $procList = @(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name) }
+  catch { $procList = @(Get-WmiObject Win32_Process | Select-Object ProcessId, ParentProcessId, Name) }
+  $names = @{}
+  $parents = @{}
+  foreach ($p in $procList) {
+    $k = [uint32]$p.ProcessId
+    $names[$k] = [string]$p.Name
+    $parents[$k] = [uint32]$p.ParentProcessId
+  }
+  $fbPids = @()
+  foreach ($k in @($names.Keys)) {
+    if ($names[$k] -match '^freebuff(\.exe)?$') { $fbPids += $k }
+  }
+  $wins = @([BuffyCliWin]::Windows())
+  $wtWins = @($wins | Where-Object { $_.Cls -eq 'CASCADIA_HOSTING_WINDOW_CLASS' })
+
+  function Resolve-Host([uint32]$procId) {
+    $h = [BuffyCliWin]::ConsoleWindowFor($procId)
+    if ($h -ne 0 -and [BuffyCliWin]::IsVisible($h) -and [BuffyCliWin]::IsClass($h, 'ConsoleWindowClass')) {
+      return [long]$h
+    }
+    $cur = $procId
+    for ($i = 0; $i -lt 12; $i++) {
+      if (-not $parents.ContainsKey($cur)) { break }
+      $par = $parents[$cur]
+      if ($par -eq 0 -or $par -eq $cur) { break }
+      $name = ''
+      if ($names.ContainsKey($par)) { $name = $names[$par] }
+      if ($name -match '^(WindowsTerminal|wt)(\.exe)?$') {
+        # Only type into a Windows Terminal window when its process has a single window.
+        $cands = @($wtWins | Where-Object { $_.Pid -eq $par })
+        if ($cands.Count -eq 1) { return [long]$cands[0].Hwnd }
+        return [long]0
+      }
+      if ($name -match '^(Code|Code - Insiders|Cursor|Windsurf|idea64|devenv)(\.exe)?$') { return [long]0 }
+      $cur = $par
+    }
+    return [long]0
+  }
+
+  $target = [long]0
+  foreach ($pid0 in @($fbPids | Sort-Object -Descending)) {
+    $h = Resolve-Host $pid0
+    if ($h -ne 0) { $target = [long]$h; break }
+  }
+  $mode = 'existing'
+  if ($target -eq 0) {
+    if ($fbPids.Count -gt 0) { throw 'Could not find the FreeBuff CLI window. Click the FreeBuff CLI terminal and try again.' }
+    if (-not $allowStart) { throw 'FreeBuff CLI is not open.' }
+    if (-not (Test-Path -LiteralPath $exe)) { throw 'FreeBuff CLI was not found.' }
+    $before = @{}
+    foreach ($w in $wins) { $before[[long]$w.Hwnd] = $true }
+    $sp = @{ FilePath = $exe; WorkingDirectory = $cwd; PassThru = $true }
+    if ($continueChat) { $sp.ArgumentList = @('--continue') }
+    $proc = Start-Process @sp
+    $mode = 'started'
+    $deadline = (Get-Date).AddSeconds(25)
+    while ((Get-Date) -lt $deadline -and $target -eq 0) {
+      Start-Sleep -Milliseconds 350
+      $h = [BuffyCliWin]::ConsoleWindowFor([uint32]$proc.Id)
+      if ($h -ne 0 -and [BuffyCliWin]::IsVisible($h) -and [BuffyCliWin]::IsClass($h, 'ConsoleWindowClass')) { $target = [long]$h; break }
+      $h = Resolve-Host ([uint32]$proc.Id)
+      if ($h -ne 0) { $target = [long]$h; break }
+      $new = @()
+      foreach ($w in @([BuffyCliWin]::Windows())) {
+        if (($w.Cls -eq 'ConsoleWindowClass' -or $w.Cls -eq 'CASCADIA_HOSTING_WINDOW_CLASS') -and -not $before.ContainsKey([long]$w.Hwnd)) { $new += $w }
+      }
+      if ($new.Count -eq 1) { $target = [long]$new[0].Hwnd; break }
+    }
+    if ($target -eq 0) { throw 'The FreeBuff CLI window did not open in time. Open FreeBuff in a terminal and try again.' }
+    Start-Sleep -Seconds 6
+  }
+
+  $front = $false
+  for ($i = 0; $i -lt 15 -and -not $front; $i++) {
+    if ([BuffyCliWin]::ForceForeground($target)) { $front = $true; break }
+    Start-Sleep -Milliseconds 200
+  }
+  if (-not $front) { throw 'Could not bring the FreeBuff CLI window to the front. Click the CLI window and try again.' }
+
+  $oldClip = $null
+  $hadOld = $false
+  try { $oldClip = Get-Clipboard -Raw; $hadOld = $true } catch {}
+  Set-Clipboard -Value $prompt
+  Start-Sleep -Milliseconds 150
+  [System.Windows.Forms.SendKeys]::SendWait('^v')
+  Start-Sleep -Milliseconds 400
+  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  Start-Sleep -Milliseconds 700
+  try {
+    if ($hadOld -and $oldClip -ne $null -and [BuffyCliWin]::Foreground() -eq $target) { Set-Clipboard -Value $oldClip }
+  } catch {}
+  $result = @{ ok = $true; mode = $mode; hwnd = $target }
+} catch {
+  $result = @{ ok = $false; error = [string]$_.Exception.Message }
+}
+Emit $result
+`
+
+function runCliTypingHelper(options) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') {
+      resolve({ ok: false, error: 'Sending to the FreeBuff CLI works on Windows only.' })
+      return
+    }
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    let child = null
+    let finished = false
+    const finish = (value) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => {
+      try { child && child.kill() } catch {}
+      finish({ ok: false, error: 'The FreeBuff CLI window did not answer in time. Click the CLI window and try again.' })
+    }, 50000)
+    try {
+      child = spawn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(CLI_SEND_POWERSHELL, 'utf16le').toString('base64')], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        env: {
+          ...process.env,
+          BUFFY_CLI_EXE: options.exe || '',
+          BUFFY_CLI_CWD: options.cwd || '',
+          BUFFY_CLI_PROMPT_B64: Buffer.from(options.prompt || '', 'utf8').toString('base64'),
+          BUFFY_CLI_START: options.allowStart ? '1' : '0',
+          BUFFY_CLI_CONTINUE: options.continueChat ? '1' : '0',
+        },
+      })
+    } catch {
+      finish({ ok: false, error: 'Could not start the Windows helper.' })
+      return
+    }
+    let out = ''
+    let err = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => { out += chunk })
+    child.stderr.on('data', (chunk) => { err += chunk })
+    child.on('error', () => finish({ ok: false, error: 'Could not start the Windows helper.' }))
+    child.on('close', () => {
+      const lines = out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+      for (let i = lines.length - 1; i >= 0; i--) {
+        try {
+          const value = JSON.parse(lines[i])
+          if (value && typeof value === 'object' && 'ok' in value) { finish(value); return }
+        } catch {}
+      }
+      console.error('[buffy] CLI helper output:', out.trim(), err.trim())
+      finish({ ok: false, error: 'Could not type into the FreeBuff CLI window. Click the CLI window and try again.' })
+    })
+  })
+}
+
+async function sendToFreeBuffCli(clean, target, attachments) {
+  const exe = findFreeBuffCliExe()
+  if (!exe) return { ok: false, code: 'not_installed', error: 'FreeBuff was not found on this PC. Install FreeBuff Desktop or the FreeBuff CLI, then try again.' }
+  if (process.platform !== 'win32') return { ok: false, code: 'cli_platform', error: 'Sending to the FreeBuff CLI works on Windows only.' }
+  const chat = findNewestCliChat()
+  if (chat && chat.mtime > cliRecentChatAt) cliRecentChatAt = chat.mtime
+  const cwd = (chat && cliProjectRootForChat(chat.dir)) || os.homedir()
+  let prompt = clean
+  for (const file of attachments) prompt += (prompt ? ' ' : '') + '[image: ' + file + ']'
+  // The CLI submits on Enter, so a pasted message must be one line.
+  prompt = prompt.replace(/\s*\r?\n\s*/g, ' ').trim()
+  if (!prompt) return { ok: false, code: 'empty', error: 'Type a message or add an image.' }
+  const since = Date.now()
+  const typed = await runCliTypingHelper({ exe, cwd, prompt, allowStart: true, continueChat: target === 'current' })
+  if (!typed || !typed.ok) {
+    return { ok: false, code: 'cli_send_failed', error: (typed && typed.error) || 'Could not type into the FreeBuff CLI window. Click the CLI window and try again.' }
+  }
+  const delivered = await waitForCliDelivery(prompt, since, 20000)
+  if (!delivered) {
+    return { ok: false, code: 'cli_not_confirmed', error: 'Buffy typed the message, but the FreeBuff CLI did not start it. Check the CLI window and try again.' }
+  }
+  return { ok: true, via: 'cli', targetUsed: target === 'current' ? 'current' : 'buffy' }
+}
+
+function focusMascotAfterSend() {
+  if (mascotWin && !mascotWin.isDestroyed() && mascotWin.isVisible()) {
+    try { mascotWin.focus() } catch {}
+  }
+}
+
 async function sendToFreeBuff(text, target, files = []) {
   const clean = cleanPrompt(text, MAX_MESSAGE_LENGTH)
   const attachments = Array.isArray(files) ? files.filter((file) => typeof file === 'string' && file) : []
   if (!clean && !attachments.length) return { ok: false, code: 'empty', error: 'Type a message or add an image.' }
   const exe = findFreeBuffExe()
+  // Use the CLI when it is the FreeBuff in use (or when FreeBuff Desktop is not installed).
+  if (freeBuffCliAvailable() && (!exe || cliRecentlyUsed())) {
+    const result = await sendToFreeBuffCli(clean, target, attachments)
+    if (result && result.ok) {
+      if (clean) {
+        config.recent = [clean, ...config.recent.filter((t) => t !== clean)].slice(0, 8)
+        saveConfig()
+      }
+      focusMascotAfterSend()
+    }
+    return result
+  }
   if (!exe) {
     return {
       ok: false,
       code: 'not_installed',
-      error: 'FreeBuff Desktop was not found on this PC. Install FreeBuff, then try again.',
+      error: 'FreeBuff was not found on this PC. Install FreeBuff Desktop or the FreeBuff CLI, then try again.',
     }
   }
   const session = workoutSeq + 1
@@ -1034,9 +1534,7 @@ async function sendToFreeBuff(text, target, files = []) {
     workoutSentText = clean
     beginWorkoutWatch(exe, session)
   }
-  if (mascotWin && !mascotWin.isDestroyed() && mascotWin.isVisible()) {
-    try { mascotWin.focus() } catch {}
-  }
+  focusMascotAfterSend()
   return result
 }
 
@@ -1161,6 +1659,139 @@ function stopWorkoutWatch() {
   workoutIdleSince = 0
   workoutMissingSince = 0
   workoutSawWorking = false
+}
+
+// ---------------------------------------------------------------- FreeBuff CLI watch
+
+// Buffy follows FreeBuff CLI tasks from the CLI chat files. When the CLI starts a task,
+// the pet shows his working animation; when the CLI finishes, the pet shows the done hop
+// and the reply bubble shows the final answer. This works for every pet (built-in and
+// custom) and for tasks started in the terminal or from Buffy.
+
+let cliWatchTimer = null
+let cliWatchRunning = false
+let cliWatchStartedAt = 0
+let cliTrack = null
+
+function startCliWatch() {
+  if (cliWatchRunning) return
+  cliWatchRunning = true
+  cliWatchStartedAt = Date.now()
+  cliTrack = null
+  const tick = () => {
+    cliWatchTimer = null
+    if (!cliWatchRunning) return
+    try { pollCliWatch() } catch (error) { console.error('[buffy] CLI watch:', error.message) }
+    if (cliWatchRunning) cliWatchTimer = setTimeout(tick, CLI_POLL_MS)
+  }
+  tick()
+}
+
+function stopCliWatch() {
+  cliWatchRunning = false
+  if (cliWatchTimer) clearTimeout(cliWatchTimer)
+  cliWatchTimer = null
+  cliTrack = null
+}
+
+function sendCliWorkState(state) {
+  // The desktop workout watcher owns the pet while Buffy sends to FreeBuff Desktop.
+  if (workoutActive) return
+  sendWorkState(state)
+}
+
+function cliTrackIsPending(snap) {
+  if (snap.lastUserId >= 0 && snap.lastAiId < snap.lastUserId) {
+    // Slash commands like /new or /model do not start a task.
+    return !/^\s*\//.test(snap.lastUserText)
+  }
+  if (snap.lastAiId > snap.lastUserId) return !snap.complete
+  return false
+}
+
+function startCliWork(now) {
+  if (!cliTrack) return
+  cliTrack.working = true
+  cliTrack.startedAt = now
+  cliTrack.completeSince = 0
+  sendCliWorkState({ working: true, done: false, startedAt: now, source: 'cli' })
+}
+
+function finishCliWork(reply, force) {
+  if (!cliTrack) return
+  const wasWorking = cliTrack.working
+  cliTrack.working = false
+  cliTrack.startedAt = 0
+  cliTrack.completeSince = 0
+  if (!wasWorking && !force) return
+  let clean = typeof reply === 'string' ? reply.trim() : ''
+  if (clean.length > CLI_MAX_REPLY) clean = clean.slice(0, CLI_MAX_REPLY).trimEnd() + '…'
+  if (clean) lastReplyShown = clean
+  sendCliWorkState({ working: false, done: true, reply: clean, source: 'cli' })
+}
+
+function pollCliWatch() {
+  if (!fs.existsSync(freeBuffCliProjectsDir())) return
+  const now = Date.now()
+  const chat = findNewestCliChat()
+  if (!chat) return
+  if (chat.mtime > cliRecentChatAt) cliRecentChatAt = chat.mtime
+  if (cliTrack && cliTrack.key !== chat.key) {
+    // A newer chat took over: end the old watch (no reply) and watch the new chat.
+    if (cliTrack.working) finishCliWork('', true)
+    cliTrack = null
+  }
+  const snap = readCliChatSnapshot(chat)
+  if (!snap) return
+  let isNew = false
+  if (!cliTrack) {
+    isNew = true
+    cliTrack = {
+      key: chat.key,
+      working: false,
+      startedAt: 0,
+      completeSince: 0,
+      count: snap.count,
+      sent: snap.sent,
+      finished: snap.finished,
+      answerKey: snap.answerKey,
+    }
+  }
+  const tr = cliTrack
+  const activity = isNew || snap.count !== tr.count || snap.sent !== tr.sent || snap.finished !== tr.finished || snap.answerKey !== tr.answerKey
+  tr.count = snap.count
+  tr.sent = snap.sent
+  tr.finished = snap.finished
+  tr.answerKey = snap.answerKey
+  const fresh = now - chat.mtime < CLI_STARTUP_FRESH_MS
+  const atStartup = now - cliWatchStartedAt < 3000
+  const pending = cliTrackIsPending(snap)
+  const done = snap.lastAiId > snap.lastUserId && snap.complete && !!snap.answer
+  if (pending) {
+    tr.completeSince = 0
+    if (!tr.working) {
+      // Start for new CLI activity, or for a task already running when Buffy starts.
+      if (activity && fresh) startCliWork(now)
+    } else if (now - tr.startedAt > CLI_WORK_TIMEOUT_MS || (now - tr.startedAt > 60000 && now - chat.mtime > CLI_STALL_MS)) {
+      finishCliWork('', true)
+    }
+    return
+  }
+  if (done) {
+    tr.completeSince = 0
+    if (tr.working || (activity && !atStartup && fresh)) finishCliWork(snap.answer, true)
+    return
+  }
+  // The last CLI message is complete but has no text yet (or there is no user message).
+  if (tr.working) {
+    if (snap.complete) {
+      if (!tr.completeSince) tr.completeSince = now
+      else if (now - tr.completeSince > 4000 || now - tr.startedAt > CLI_WORK_TIMEOUT_MS) finishCliWork('', true)
+    } else {
+      tr.completeSince = 0
+      if (now - tr.startedAt > CLI_WORK_TIMEOUT_MS) finishCliWork('', true)
+    }
+  }
 }
 
 // ---------------------------------------------------------------- windows
@@ -1762,7 +2393,7 @@ function registerIpc() {
       builtinActions: BUILTIN_ACTIONS.map((a) => ({ ...a })),
       mascotSvg,
       maxCustomActions: MAX_CUSTOM_ACTIONS,
-      freebuffFound: !!findFreeBuffExe(),
+      freebuffFound: !!findFreeBuffExe() || freeBuffCliAvailable(),
       character: freeBuffCharacter,
       theme: { id: freeBuffThemeId, colors: { ...freeBuffThemeColors } },
       customPets: readCustomPetLibrary(),
@@ -1935,6 +2566,7 @@ if (!gotLock) {
     watchFreeBuffCharacter()
     watchFreeBuffTheme()
     watchCustomPets()
+    startCliWatch()
     createWindow()
     try { createTray() } catch (error) { console.error('[buffy] tray failed:', error.message) }
     applyAlwaysOnTop()
@@ -1958,6 +2590,7 @@ if (!gotLock) {
   app.on('before-quit', () => {
     quitting = true
     stopWorkoutWatch()
+    stopCliWatch()
     cleanupWorkoutStateSync()
     if (freeBuffCharacterTimer) clearInterval(freeBuffCharacterTimer)
     freeBuffCharacterTimer = null

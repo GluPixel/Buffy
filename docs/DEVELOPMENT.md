@@ -174,6 +174,16 @@ with `requestAnimationFrame`). The main process clamps the size to the screen an
 bubble limits. On release, the renderer saves `bubbleWidth` and `bubbleHeight` in the
 config. Double-clicking the grip sets both to `null` (default size).
 
+The bubble contents scale with the bubble width. `setBubbleWidth()` in `app.js` sets
+`--bubble-w` and `--bubble-scale`; the scale is `bubbleWidth / 372`, clamped to the
+260–680 width range, so the default 372 px bubble has scale 1. The four views
+(`.welcome-view`, `.composer-view`, `.reply-view`, `.pet-view`) use CSS
+`zoom: var(--bubble-scale)`. The bubble padding, radius, border, and the resize grip use
+`calc(… * var(--bubble-scale))`. In the composer and reply views, a custom bubble height
+(`.bubble.has-custom-h`) lets the message box (`#messageInput`, inside a flex `.input-card`)
+or the reply box (`.reply-text`) grow to fill the bubble, so a big bubble has no empty
+space. When the content is taller than a small bubble, the view scrolls.
+
 ### IPC channels
 
 | Channel | Direction | Purpose |
@@ -218,6 +228,44 @@ npm run build:bridge
 The script uses the .NET Framework 4 compiler at
 `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe` and writes
 `resources/BuffyBridge.exe`.
+
+## FreeBuff CLI
+
+Buffy also follows the FreeBuff CLI (`npm install -g freebuff`). The CLI has no local
+control API, so Buffy reads its chat files and types into its terminal window:
+
+- Config folder: `FREEBUFF_CONFIG_DIR` (absolute path only) or `~/.config/manicode`.
+- Chats: `<config>/projects/<project>/chats/<chat>/chat-messages.json` and `log.jsonl`.
+- `findNewestCliChat()` picks the chat with the newest `chat-messages.json` or `log.jsonl`
+  write time, across all projects. `cliProjectRootForChat()` reads `run-state.json`
+  (`sessionState.fileContext.projectRoot`) to get the folder for opening or starting the CLI.
+- `readCliChatSnapshot()` reads the messages and the run markers. A user message has
+  `variant: 'user'` and `content`. An assistant message has `variant: 'ai'`, `blocks`
+  (`type: 'text'` with `content`, `type: 'tool'`, ...), and `isComplete`. The answer is the
+  last text block of the last `ai` message. `log.jsonl` is counted for `[send-message]` and
+  `Main prompt finished`. A message file that is being written (invalid JSON) is skipped.
+  User messages that start with `/` (slash commands) do not start a watch.
+- `startCliWatch()` / `pollCliWatch()` poll every 1.2 s. Working starts when the last user
+  message has no complete `ai` message after it (or a new chat appears), and when a task
+  that is already running is fresh at startup. Done fires when the last `ai` message after
+  the last user message is `isComplete` with a text answer. The reply is capped at 4000
+  characters. A task stops after 20 minutes, or after 5 minutes without file writes.
+- Work state goes through the same `buffy:work-state` channel as the desktop bridge, so
+  every pet (built-in and custom) shows its `working` and `done` states.
+- `runCliTypingHelper()` runs the embedded PowerShell script `CLI_SEND_POWERSHELL`
+  (`powershell.exe -EncodedCommand`). It finds the `freebuff` process window (classic
+  `ConsoleWindowClass` console, or a Windows Terminal window when the process has exactly
+  one), brings it to the front, pastes the message with the clipboard, and presses Enter.
+  If no CLI process is running, it starts `freebuff` (`--continue` for the Current chat
+  target) in the last project folder. `sendToFreeBuffCli()` then waits up to 20 s for the
+  prompt to appear as a user message in a CLI chat file before it reports success.
+- `sendToFreeBuff()` uses the CLI path when FreeBuff Desktop is not installed, or when the
+  CLI chat files changed in the last 30 minutes. Otherwise it uses the desktop bridge.
+- `openFreeBuff()` opens the CLI window in the same cases; otherwise it uses the bridge,
+  and the browser as the last fallback.
+- The renderer `onWorkState` handler starts working on `working`, and finishes on `done`
+  even when idle (`finishWorkingOut(reply, true)`), so a task that finishes between two
+  polls still shows the done hop and the reply.
 
 ## Testing
 

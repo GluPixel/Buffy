@@ -18,7 +18,9 @@ look, or make your own custom pets.
   the current FreeBuff chat, add up to 4 images, use the built-in shortcuts (Email, Draft
   reply, My day), or add your own shortcuts.
 - **Resizable bubble** — drag the corner grip to make the bubble smaller or bigger
-  (260×150 up to 680×640). Double-click the grip to reset it. The size is saved.
+  (260×150 up to 680×640). The text, buttons, pet cards and message box scale with the
+  bubble, so it stays full at any size. Double-click the grip to reset it. The size is
+  saved.
 - **Never clips off screen** — near a side edge, the two pet buttons (× quit and brush
   customize), the hover hint, and the bubble move to the other side of the pet. Near the
   top edge, the bubble opens under the pet and the hover hint moves under him too.
@@ -31,6 +33,9 @@ look, or make your own custom pets.
   [skills/README.md](skills/README.md).
 - **Tray menu** — quick message, open FreeBuff, customize, pet size, message target,
   always on top, start with Windows, reset position, and quit.
+- **Works with the FreeBuff CLI** — the pet shows his working animation and the reply
+  bubble for FreeBuff CLI tasks (`freebuff` in a terminal) too. Quick messages go to the
+  open CLI terminal when the CLI is in use.
 - **FreeBuff bridge** — a small C# helper (`bridge/Program.cs`) finds the FreeBuff window,
   sends the message, and reads the reply.
 
@@ -89,6 +94,28 @@ npm run dist   # dist/Buffy-Setup-1.0.0.exe
 | Ctrl+Q | Quit Buffy |
 
 The full guide is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
+## Works with the FreeBuff CLI
+
+Buffy also works with the [FreeBuff CLI](https://docs.freebuff.page/cli)
+(`npm install -g freebuff`), with every pet (Buffy, Doc, Cheffy, Old Buff, Rocky, and
+custom pets):
+
+- **Working and done** — when a FreeBuff CLI task starts, the pet shows its working
+  animation. When the task finishes, it does the done hop and the reply bubble shows the
+  CLI's final answer. This works for tasks you start in a terminal and for messages you
+  send from Buffy. Buffy reads the CLI chat files in
+  `%USERPROFILE%\.config\manicode\projects` (or `FREEBUFF_CONFIG_DIR` if you set it).
+- **Send a quick message** — when the CLI is open, or was used in the last 30 minutes,
+  **Send** types the message into the FreeBuff CLI terminal window and presses Enter. If
+  no CLI is open, Buffy starts one in a new terminal window. In the CLI, the message goes
+  to the chat that is open in that terminal. Image attachments are added to the message
+  as image file paths.
+- **Open FreeBuff** — double-clicking the pet opens the FreeBuff CLI in a new terminal
+  window when FreeBuff Desktop is not installed, or when the CLI was used recently.
+
+Buffy uses the FreeBuff CLI when it is active, and FreeBuff Desktop when it is not. See
+[docs/USER_GUIDE.md](docs/USER_GUIDE.md) for the full guide.
 
 ## Make custom pets with an AI
 

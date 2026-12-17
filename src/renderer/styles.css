@@ -20,6 +20,8 @@
   --danger-bg: #FFF2ED;
   --shadow: 0 18px 42px rgba(20, 50, 7, .21), 0 4px 13px rgba(20, 50, 7, .11), 0 0 0 1px rgba(32, 79, 0, .04);
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Bubble contents scale with the bubble width (set by app.js when it resizes). */
+  --bubble-scale: 1;
   --pet-scale: 1;
   --pet-visual-top: 10px;
   --bubble-gap: 4px;
@@ -41,6 +43,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -94,9 +97,9 @@ textarea:focus { outline: none; }
   position: relative;
   z-index: 4;
   margin-bottom: var(--bubble-gap);
-  padding: 14px 14px 12px;
-  border-radius: 22px;
-  border: 1.5px solid var(--line);
+  padding: calc(14px * var(--bubble-scale, 1)) calc(14px * var(--bubble-scale, 1)) calc(12px * var(--bubble-scale, 1));
+  border-radius: calc(22px * var(--bubble-scale, 1));
+  border: calc(1.5px * var(--bubble-scale, 1)) solid var(--line);
   background: linear-gradient(180deg, #FDFFF9 0%, var(--cream) 100%);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -146,12 +149,12 @@ textarea:focus { outline: none; }
    bubble opens below the pet. */
 .bubble-resize {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: calc(3px * var(--bubble-scale, 1));
+  left: calc(3px * var(--bubble-scale, 1));
   z-index: 6;
-  width: 18px;
-  height: 18px;
-  border-radius: 6px;
+  width: calc(18px * var(--bubble-scale, 1));
+  height: calc(18px * var(--bubble-scale, 1));
+  border-radius: calc(6px * var(--bubble-scale, 1));
   cursor: nwse-resize;
   opacity: .55;
   touch-action: none;
@@ -160,36 +163,36 @@ textarea:focus { outline: none; }
 .bubble-resize::before {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 9px;
-  height: 9px;
-  border-left: 1.6px solid #6E8F5C;
-  border-top: 1.6px solid #6E8F5C;
-  border-top-left-radius: 3px;
+  left: calc(4px * var(--bubble-scale, 1));
+  top: calc(4px * var(--bubble-scale, 1));
+  width: calc(9px * var(--bubble-scale, 1));
+  height: calc(9px * var(--bubble-scale, 1));
+  border-left: calc(1.6px * var(--bubble-scale, 1)) solid #6E8F5C;
+  border-top: calc(1.6px * var(--bubble-scale, 1)) solid #6E8F5C;
+  border-top-left-radius: calc(3px * var(--bubble-scale, 1));
 }
 .bubble-resize:hover { opacity: 1; background: rgba(109, 163, 77, .14); }
-.stage.flip-left .bubble-resize { left: auto; right: 3px; cursor: nesw-resize; }
+.stage.flip-left .bubble-resize { left: auto; right: calc(3px * var(--bubble-scale, 1)); cursor: nesw-resize; }
 .stage.flip-left .bubble-resize::before {
   left: auto;
-  right: 4px;
+  right: calc(4px * var(--bubble-scale, 1));
   border-left: 0;
-  border-right: 1.6px solid #6E8F5C;
+  border-right: calc(1.6px * var(--bubble-scale, 1)) solid #6E8F5C;
   border-top-left-radius: 0;
-  border-top-right-radius: 3px;
+  border-top-right-radius: calc(3px * var(--bubble-scale, 1));
 }
-.stage.bubble-below .bubble-resize { top: auto; bottom: 3px; }
+.stage.bubble-below .bubble-resize { top: auto; bottom: calc(3px * var(--bubble-scale, 1)); }
 .stage.bubble-below .bubble-resize::before {
   top: auto;
-  bottom: 4px;
+  bottom: calc(4px * var(--bubble-scale, 1));
   border-top: 0;
-  border-bottom: 1.6px solid #6E8F5C;
+  border-bottom: calc(1.6px * var(--bubble-scale, 1)) solid #6E8F5C;
   border-top-left-radius: 0;
-  border-bottom-left-radius: 3px;
+  border-bottom-left-radius: calc(3px * var(--bubble-scale, 1));
 }
 .stage.bubble-below.flip-left .bubble-resize::before {
   border-bottom-left-radius: 0;
-  border-bottom-right-radius: 3px;
+  border-bottom-right-radius: calc(3px * var(--bubble-scale, 1));
 }
 body.is-resizing-bubble .bubble { transition: none; }
 
@@ -331,9 +334,16 @@ body.is-resizing-bubble .bubble { transition: none; }
   overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: #C7DCB8 transparent;
+  /* Text, controls and pet cards grow and shrink with the bubble width. */
+  zoom: var(--bubble-scale, 1);
 }
 
 .welcome-view { padding: 1px 1px 0; }
+
+/* A custom bubble height: let the welcome tips use the extra room. */
+.bubble.has-custom-h .welcome-view { display: flex; flex-direction: column; }
+.bubble.has-custom-h .welcome-view > * { flex: 0 0 auto; }
+.bubble.has-custom-h .welcome-view > .tips { flex: 1 0 auto; justify-content: space-evenly; }
 
 .welcome-head {
   display: flex;
@@ -509,6 +519,8 @@ body.is-resizing-bubble .bubble { transition: none; }
 }
 
 .input-card {
+  display: flex;
+  flex-direction: column;
   background: var(--paper);
   border: 1.5px solid #D3E4C7;
   border-radius: 16px;
@@ -516,6 +528,13 @@ body.is-resizing-bubble .bubble { transition: none; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 7px rgba(26, 58, 9, .05);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
+/* A custom bubble height: the message box grows to fill the extra room. */
+.composer-view { display: flex; flex-direction: column; }
+.composer-view > * { flex: 0 0 auto; }
+.composer-view > .input-card { flex: 1 0 auto; }
+.input-card > * { flex: 0 0 auto; }
+.input-card > #messageInput { flex: 1 1 auto; }
+.bubble.has-custom-h #messageInput { max-height: none; }
 .input-card:focus-within {
   border-color: #7EAE61;
   box-shadow: 0 0 0 3px rgba(124, 179, 92, .2), 0 2px 7px rgba(26, 58, 9, .05);
@@ -1132,8 +1151,15 @@ body.is-resizing-bubble .bubble { transition: none; }
 
 /* reply bubble */
 
-.reply-view { padding: 1px 1px 0; }
+.reply-view {
+  display: flex;
+  flex-direction: column;
+  padding: 1px 1px 0;
+}
 .reply-view[hidden] { display: none; }
+.reply-view > * { flex: 0 0 auto; }
+/* A custom bubble height: the reply box grows to fill the extra room. */
+.bubble.has-custom-h .reply-view > .reply-text { flex: 1 0 auto; max-height: none; }
 .reply-done {
   padding: 3px 7px;
   border-radius: 999px;

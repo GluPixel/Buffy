@@ -176,7 +176,7 @@
 
     window.buffy.onWorkState((work) => {
       if (work && work.working) startWorkingOut()
-      else if (work && work.done) finishWorkingOut(work.reply || '')
+      else if (work && work.done) finishWorkingOut(work.reply || '', true)
     })
 
     window.buffy.onCharacter((payload) => {
@@ -562,11 +562,27 @@
     return config && Number.isFinite(config.bubbleHeight) ? clampBubbleHeight(config.bubbleHeight) : null
   }
 
+  // The bubble contents are drawn at the default width (372 px). A resized bubble
+  // zooms its text, message box, pet cards and buttons with its width so a big bubble
+  // is still full of content and a small bubble is compact.
+  function bubbleScaleForWidth(width) {
+    const n = Number(width)
+    const w = Number.isFinite(n) ? n : BUBBLE_DEFAULT_W
+    const s = Math.min(BUBBLE_MAX_W / BUBBLE_DEFAULT_W, Math.max(BUBBLE_MIN_W / BUBBLE_DEFAULT_W, w / BUBBLE_DEFAULT_W))
+    return Math.round(s * 1000) / 1000
+  }
+
+  function setBubbleWidth(width) {
+    const rootStyle = document.documentElement.style
+    rootStyle.setProperty('--bubble-w', width + 'px')
+    rootStyle.setProperty('--bubble-scale', String(bubbleScaleForWidth(width)))
+  }
+
   function applyBubbleSizeFromConfig() {
     const rootStyle = document.documentElement.style
     const w = currentBubbleWidth()
     const h = currentBubbleHeight()
-    rootStyle.setProperty('--bubble-w', w + 'px')
+    setBubbleWidth(w)
     if (h == null) {
       rootStyle.removeProperty('--bubble-h')
       els.bubble.classList.remove('has-custom-h')
@@ -1180,7 +1196,7 @@
     // Apply a size clamped by main (for example when the bubble is wider than the screen).
     if (res && Number.isFinite(res.bubbleW) && res.bubbleW !== layout.bubbleW) {
       if (customW && config) config.bubbleWidth = res.bubbleW
-      document.documentElement.style.setProperty('--bubble-w', res.bubbleW + 'px')
+      setBubbleWidth(res.bubbleW)
     }
     if (res && Number.isFinite(res.bubbleH) && customH && res.bubbleH !== layout.bubbleH) {
       if (config) config.bubbleHeight = res.bubbleH
@@ -1268,7 +1284,7 @@
 
   function applyResizePreview(width, height) {
     const rootStyle = document.documentElement.style
-    rootStyle.setProperty('--bubble-w', width + 'px')
+    setBubbleWidth(width)
     rootStyle.setProperty('--bubble-h', height + 'px')
     els.bubble.classList.add('has-custom-h')
     if (config) {
@@ -1330,6 +1346,7 @@
     }
     document.documentElement.style.removeProperty('--bubble-w')
     document.documentElement.style.removeProperty('--bubble-h')
+    document.documentElement.style.setProperty('--bubble-scale', '1')
     els.bubble.classList.remove('has-custom-h')
     updateBubbleGeometry()
     try { await window.buffy.setConfig({ bubbleWidth: null, bubbleHeight: null }) } catch {}
@@ -1746,8 +1763,10 @@
     setPetState('working')
   }
 
-  function finishWorkingOut(reply) {
-    if (!workingOut) return
+  function finishWorkingOut(reply, force = false) {
+    if (!workingOut && !force) return
+    cancelNapTimer()
+    isNapping = false
     workingOut = false
     clearTimeout(doneTimer)
     clearTimeout(reactTimer)

@@ -45,6 +45,9 @@ The bubble has a small corner grip (three diagonal lines):
 
 - **Drag the grip** to make the bubble smaller or bigger. The smallest size is 260×150 and
   the largest is 680×640. The bubble also stops at the screen edges.
+- **The contents scale with the bubble.** When the bubble is wider, its text, buttons, pet
+  cards and message box get bigger too. When the bubble has a custom height, the message
+  box or the reply box grows to fill the extra room. A very small bubble scrolls.
 - **Double-click the grip** to reset the bubble to its default size (372 px wide, height
   fits the content).
 - The grip sits on the free corner: top-left normally, top-right when the bubble opens to
@@ -52,6 +55,26 @@ The bubble has a small corner grip (three diagonal lines):
   when it opens under the pet and to the left.
 - Your bubble size is saved in `config.json` (`bubbleWidth` and `bubbleHeight`). A `null`
   value means the default size.
+
+## Use Buffy with the FreeBuff CLI
+
+Buffy also works with the [FreeBuff CLI](https://docs.freebuff.page/cli) (`freebuff` in a
+terminal), with every pet (the built-in pets and custom pets):
+
+- **Working and done** — when a FreeBuff CLI task starts, the pet shows his working
+  animation. When the task finishes, he does the done hop and the reply bubble shows the
+  CLI's final answer. This works for tasks you start in the terminal and for messages you
+  send from Buffy. Buffy reads the CLI chat files in
+  `%USERPROFILE%\.config\manicode\projects` (or `FREEBUFF_CONFIG_DIR` if you set it).
+- **Send a quick message** — when the FreeBuff CLI is open, or was used in the last 30
+  minutes, **Send** types the message into the FreeBuff CLI terminal window and presses
+  Enter. If no FreeBuff CLI is open, Buffy starts one in a new terminal window. In the
+  CLI, the message goes to the chat that is open in that terminal. Image attachments are
+  added to the message as image file paths.
+- **Open FreeBuff** — double-clicking the pet opens the FreeBuff CLI in a new terminal
+  window when FreeBuff Desktop is not installed, or when the CLI was used recently.
+
+Buffy uses the FreeBuff CLI when it is active, and FreeBuff Desktop when it is not.
 
 ## Edge behavior (no clipping)
 
